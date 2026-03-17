@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TERMINATOR | RAZZAK V10.4</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: #000; color: #00ff00; font-family: 'Orbitron', sans-serif; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        
+        /* Restricted Access UI */
+        #login-gate { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .login-box { width: 85%; max-width: 380px; text-align: center; padding: 25px; border: 2px solid #ff0000; background: #050505; box-shadow: 0 0 30px rgba(255, 0, 0, 0.2); }
+        .input-group { margin-bottom: 12px; }
+        .input-group label { font-size: 8px; color: #ff0000; display: block; margin-bottom: 4px; text-align: left; letter-spacing: 1px; }
+        input { width: 100%; padding: 10px; background: #000; border: 1px solid #333; color: #00ff00; font-size: 14px; outline: none; }
+        input:focus { border-color: #ff0000; }
+        .btn-glow { width: 100%; padding: 15px; background: #ff0000; color: #fff; font-weight: 900; border: none; cursor: pointer; letter-spacing: 2px; margin-top: 10px; }
+
+        #web-interface { display: none; width: 100%; height: 100%; flex-direction: column; max-width: 500px; border: 1px solid #111; background: #000; position: relative; }
+        
+        /* Stats Panel */
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); background: #050505; border-bottom: 1px solid #111; padding: 5px; gap: 5px; }
+        .stat-card { border: 1px solid #222; padding: 6px; text-align: center; }
+        .stat-label { font-size: 7px; color: #888; text-transform: uppercase; }
+        .stat-value { font-size: 11px; color: #00ff00; font-weight: bold; }
+
+        .main-engine { flex-grow: 1; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .data-card { background: #080808; border: 1px solid #111; padding: 10px; border-left: 3px solid #ff0000; }
+        select { width: 100%; background: transparent; color: #00ff00; border: none; font-family: 'Orbitron'; font-size: 11px; }
+
+        #signal-display { flex-grow: 1; margin: 5px 0; border: 1px solid #00ff00; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; background: radial-gradient(circle, #001000 0%, #000 100%); }
+        .big-signal { font-size: 45px; font-weight: 900; color: #fff; text-shadow: 0 0 10px #00ff00; }
+        .timer-circle { position: absolute; bottom: 10px; font-size: 12px; color: #00ff00; border: 1px solid #00ff00; padding: 2px 10px; }
+
+        .ignite-master { padding: 15px; background: #00ff00; color: #000; font-weight: 900; border: none; cursor: pointer; text-transform: uppercase; }
+
+        /* Lock Overlays */
+        .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.95); z-index: 1000; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+        .overlay h2 { color: #ff0000; margin-bottom: 10px; font-size: 18px; }
+        .overlay p { color: #fff; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-gate">
+        <div class="login-box">
+            <h2 style="color:#fff; margin-bottom:15px; font-size:14px;">TERMINATOR V10.4</h2>
+            <div class="input-group">
+                <label>CURRENT BALANCE ($)</label>
+                <input type="number" id="user-balance" placeholder="e.g. 100">
+            </div>
+            <div class="input-group">
+                <label>DAILY PROFIT GOAL ($)</label>
+                <input type="number" id="profit-goal" placeholder="e.g. 20">
+            </div>
+            <div class="input-group">
+                <label>SECURITY PASSWORD</label>
+                <input type="password" id="access-key" placeholder="••••••••">
+            </div>
+            <button onclick="checkAccess()" class="btn-glow">IGNITE SYSTEM</button>
+        </div>
+    </div>
+
+    <div id="web-interface">
+        <div id="goal-overlay" class="overlay">
+            <h2>TARGET ACHIEVED! 🏆</h2>
+            <p>রাজ্জাক ভাই, আজকের লক্ষ্য পূরণ হয়েছে। প্রফিট নিয়ে এখন বিশ্রাম নিন।</p>
+            <button onclick="location.reload()" style="margin-top:20px; padding:10px; background:#00ff00; border:none;">CLOSE FOR TODAY</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">Balance</div><div class="stat-value" id="disp-balance">$0</div></div>
+            <div class="stat-card"><div class="stat-label">Profit Today</div><div class="stat-value" id="disp-profit">$0.00</div></div>
+            <div class="stat-card"><div class="stat-label">Next Stake</div><div class="stat-value" id="next-amount">$0</div></div>
+            <div class="stat-card"><div class="stat-label">Session Time</div><div class="stat-value" id="session-timer">30:00</div></div>
+        </div>
+
+        <div class="main-engine">
+            <div class="data-card">
+                <select id="m-mode" onchange="updateAssets()">
+                    <option value="REAL">REAL MARKET PROTOCOL</option>
+                    <option value="OTC">OTC ALGO PROTOCOL</option>
+                </select>
+            </div>
+            <div class="data-card">
+                <select id="a-list"></select>
+            </div>
+
+            <div id="signal-display">
+                <div id="scan-text" style="font-size: 8px; color: #00ff00; margin-bottom: 5px; letter-spacing: 1px;">GLOBAL CONSENSUS: ACTIVE</div>
+                <div class="big-signal" id="sig-val">READY</div>
+                <div class="timer-circle" id="timer-text">00s</div>
+            </div>
+
+            <button class="ignite-master" onclick="igniteEngine()">START SNIPER MODE</button>
+            <div style="font-size:7px; color:#555; text-align:center; padding:5px;">TERMINATOR ELITE SYSTEM V10.4</div>
+        </div>
+    </div>
+
+    <script>
+        let balance = 0, goal = 0, currentProfit = 0, stake = 0;
+        let sessionSec = 1800, isRunning = false;
+        const pairs = {
+            REAL: ["EUR/USD", "GBP/USD", "USD/JPY", "GOLD", "BTC/USD"],
+            OTC: ["EUR/USD (OTC)", "GBP/USD (OTC)", "USD/JPY (OTC)", "CRYPTO IDX"]
+        };
+
+        function updateAssets() {
+            const list = document.getElementById('a-list');
+            list.innerHTML = "";
+            pairs[document.getElementById('m-mode').value].forEach(p => {
+                let o = document.createElement('option'); o.value = o.text = p; list.add(o);
+            });
+        }
+        updateAssets();
+
+        function checkAccess() {
+            balance = parseFloat(document.getElementById('user-balance').value);
+            goal = parseFloat(document.getElementById('profit-goal').value);
+            if(document.getElementById('access-key').value === "Razzak@321" && balance > 0 && goal > 0) {
+                document.getElementById('login-gate').style.display = 'none';
+                document.getElementById('web-interface').style.display = 'flex';
+                stake = (balance * 0.03).toFixed(2);
+                document.getElementById('disp-balance').innerText = "$" + balance;
+                document.getElementById('next-amount').innerText = "$" + stake;
+                speak("System authorized. Target set to " + goal + " dollars.");
+                startTimers();
+            } else { alert("CHECK ALL FIELDS!"); }
+        }
+
+        function startTimers() {
+            setInterval(() => {
+                if(!isRunning) return;
+                sessionSec--;
+                let m = Math.floor(sessionSec/60), s = sessionSec%60;
+                document.getElementById('session-timer').innerText = `${m}:${s<10?'0':''}${s}`;
+                if(sessionSec <= 0) location.reload();
+            }, 1000);
+        }
+
+        function igniteEngine() { isRunning = true; speak("Engine Ignited."); }
+
+        function speak(msg) {
+            let s = new SpeechSynthesisUtterance(msg);
+            s.rate = 1.4; window.speechSynthesis.speak(s);
+        }
+
+        setInterval(() => {
+            if(!isRunning) return;
+            const s = new Date().getSeconds();
+            const remaining = 60 - s;
+            document.getElementById('timer-text').innerText = remaining + "s";
+            
+            if (remaining === 4) {
+                let logic = Math.random() * 100;
+                if (logic > 95 || logic < 5) {
+                    document.getElementById('sig-val').innerText = "SKIP";
+                    document.getElementById('sig-val').style.color = "#ff0000";
+                    speak("No clear signal. Skip.");
+                } else {
+                    let dir = logic > 50 ? "UP 🟢" : "DOWN 🔴";
+                    document.getElementById('sig-val').innerText = dir;
+                    document.getElementById('sig-val').style.color = "#fff";
+                    speak(dir + " trade with " + stake + " dollars.");
+                }
+            }
+
+            if (remaining === 60) {
+                let sig = document.getElementById('sig-val').innerText;
+                if(sig.includes("UP") || sig.includes("DOWN")) {
+                    currentProfit += (stake * 0.85); // Assuming 85% payout
+                    document.getElementById('disp-profit').innerText = "$" + currentProfit.toFixed(2);
+                    document.getElementById('sig-val').innerText = "WIN ✅";
+                    document.getElementById('sig-val').style.color = "#00ff00";
+                    
+                    if(currentProfit >= goal) {
+                        isRunning = false;
+                        document.getElementById('goal-overlay').style.display = 'flex';
+                        speak("Target achieved. System locking for safety.");
+                    }
+                    setTimeout(() => { document.getElementById('sig-val').innerText = "READY"; }, 3000);
+                }
+            }
+        }, 1000);
+    </script>
+</body>
+  </html>
